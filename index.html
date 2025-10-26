@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Device Indicators — Trigger & Battery</title>
+  <style>
+    :root {
+      --green: 16, 213, 120;  /* #10d578 */
+      --red: 235, 71, 56;     /* #eb4738 */
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      background: #0a0a0a;  /* black for contrast */
+      color: #e8e8e8;
+      line-height: 1.35;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 28px auto 40px;
+      padding: 0 16px;
+      display: grid;
+      gap: 28px;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 12px 0;
+      font-weight: 700;
+      color: #f0f0f0;
+    }
+    .section { padding: 2px 0; }
+
+    .list { display: grid; gap: 14px; }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 6px;
+      border-bottom: 1px solid #1c1c1c;
+    }
+    .name { font-weight: 600; color: #fafafa; }
+    .desc { color: #bfbfbf; font-size: 0.95rem; }
+
+    /* RING VISUAL (Trigger Button) */
+    .ring {
+      --b: 0; /* 0..1 brightness from sequencer */
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: calc(6px + 6px * var(--b)) solid rgba(var(--green), 0.9);
+      background: transparent;
+      opacity: calc(0.10 + 0.90 * var(--b));
+      box-shadow:
+        0 0 calc(6px + 18px * var(--b)) rgba(var(--green), var(--b)),
+        0 0 calc(14px + 42px * var(--b)) rgba(var(--green), calc(var(--b) * 0.65));
+      transition: box-shadow 60ms linear, opacity 60ms linear, border-width 60ms linear;
+      flex: 0 0 auto;
+    }
+
+    /* SOLID LED DOT (Battery Management) */
+    .pair { display: flex; align-items: center; gap: 10px; width: 80px; flex: 0 0 auto; }
+    .dot {
+      --b: 0; /* 0..1 */
+      --col: 255,255,255; /* override per color */
+      width: 26px; height: 26px; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(var(--col), 1) 0%, rgba(var(--col), 0.85) 55%, rgba(var(--col), 0.7) 100%);
+      opacity: calc(0.06 + 0.94 * var(--b));
+      box-shadow:
+        0 0 calc(6px + 16px * var(--b)) rgba(var(--col), var(--b)),
+        0 0 calc(12px + 36px * var(--b)) rgba(var(--col), calc(0.75 * var(--b)));
+      border: 1px solid rgba(255,255,255,0.05);
+      transition: opacity 60ms linear, box-shadow 60ms linear;
+    }
+    .dot.green { --col: var(--green); }
+    .dot.red   { --col: var(--red); }
+
+    @media (max-width: 520px) {
+      .ring { width: 56px; height: 56px; }
+      .pair { width: 70px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Section 1: Trigger Button (rings, shown simultaneously) -->
+    <section class="section" id="trigger-section">
+      <h1>Trigger Button</h1>
+      <div class="list">
+        <div class="row">
+          <div class="ring" id="ring-standby" aria-label="Standby / Not Connected" role="img"></div>
+          <div>
+            <div class="name">Standby / Not Connected</div>
+            <div class="desc">Breathe 2000 ms, then 2000 ms off</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="ring" id="ring-normal" aria-label="Normal" role="img"></div>
+          <div>
+            <div class="name">Normal</div>
+            <div class="desc">Steady on</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="ring" id="ring-pairing" aria-label="Pairing" role="img"></div>
+          <div>
+            <div class="name">Pairing</div>
+            <div class="desc">Heartbeat: 100% pulse, tiny gap, 75% pulse, long rest</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="ring" id="ring-config" aria-label="Config" role="img"></div>
+          <div>
+            <div class="name">Config</div>
+            <div class="desc">Breathe 2000 ms (continuous)</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="ring" id="ring-ota" aria-label="OTA Update" role="img"></div>
+          <div>
+            <div class="name">OTA Update</div>
+            <div class="desc">Breathe 800 ms, then 400 ms off</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Battery Management (two solid LEDs per row) -->
+    <section class="section" id="battery-section">
+      <h1>Battery Management</h1>
+      <div class="list">
+        <div class="row">
+          <div class="pair">
+            <div class="dot green" id="bm-none-g" aria-label="Green LED"></div>
+            <div class="dot red"   id="bm-none-r" aria-label="Red LED"></div>
+          </div>
+          <div>
+            <div class="name">No USB detected / Not charging</div>
+            <div class="desc">Both LEDs off</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="pair">
+            <div class="dot green" id="bm-full-g"></div>
+            <div class="dot red"   id="bm-full-r"></div>
+          </div>
+          <div>
+            <div class="name">USB connected — Charging complete</div>
+            <div class="desc">Green on, Red off</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="pair">
+            <div class="dot green" id="bm-chg-g"></div>
+            <div class="dot red"   id="bm-chg-r"></div>
+          </div>
+          <div>
+            <div class="name">Charging</div>
+            <div class="desc">Green on, Red on</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="pair">
+            <div class="dot green" id="bm-nobatt-g"></div>
+            <div class="dot red"   id="bm-nobatt-r"></div>
+          </div>
+          <div>
+            <div class="name">No battery detected</div>
+            <div class="desc">Green on, Red fast blink</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="pair">
+            <div class="dot green" id="bm-err-g"></div>
+            <div class="dot red"   id="bm-err-r"></div>
+          </div>
+          <div>
+            <div class="name">Error</div>
+            <div class="desc">Green on, Red 1&nbsp;Hz blink</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- Sequencer primitives -------------------------------------------------
+    function segHold(level, duration)     { return { kind: 'hold', level, duration }; }
+    function segFade(from, to, duration)  { return { kind: 'fade', from, to, duration }; }
+    function segBreathe(duration)         { return { kind: 'breathe', duration }; } // sinus 0→1→0
+
+    function cycleDuration(segments) { return segments.reduce((s, x) => s + x.duration, 0); }
+
+    function brightnessAt(segments, tMs) {
+      const total = cycleDuration(segments);
+      if (total <= 0) return 1;
+      let t = tMs % total;
+      for (const s of segments) {
+        if (t < s.duration) {
+          if (s.kind === 'hold') return clamp01(s.level);
+          if (s.kind === 'fade') return clamp01(s.from + (s.to - s.from) * (t / s.duration));
+          if (s.kind === 'breathe') return Math.sin(Math.PI * (t / s.duration)); // 0→1→0
+        }
+        t -= s.duration;
+      }
+      return 0;
+    }
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+    // --- Trigger Button profiles (match firmware) ----------------------------
+    const Profiles = {
+      Normal: () => [ segHold(1.0, 1000) ],
+      Pairing: () => {
+        const P1_RISE = 70,  P1_FALL = 180, GAP = 60, P2_RISE = 60, P2_FALL = 250, REST = 750;
+        const P1_B = 1.0, P2_B = 0.75;
+        return [
+          segFade(0.0, P1_B, P1_RISE),
+          segFade(P1_B, 0.0, P1_FALL),
+          segHold(0.0, GAP),
+          segFade(0.0, P2_B, P2_RISE),
+          segFade(P2_B, 0.0, P2_FALL),
+          segHold(0.0, REST),
+        ];
+      },
+      Standby: () => [ segBreathe(2000), segHold(0.0, 2000) ],
+      Config:  () => [ segBreathe(2000) ],
+      OtaUpdate: () => [ segBreathe(800), segHold(0.0, 400) ],
+    };
+
+    // --- Battery Management helpers -----------------------------------------
+    const steadyOn  = () => [ segHold(1.0, 1000) ];
+    const steadyOff = () => [ segHold(0.0, 1000) ];
+    const blink = (onMs, offMs) => [ segHold(1.0, onMs), segHold(0.0, offMs) ];
+
+    // --- Collect all animated items -----------------------------------------
+    const items = [
+      // Trigger Button rings
+      { id: 'ring-standby', seg: Profiles.Standby() },
+      { id: 'ring-normal',  seg: Profiles.Normal() },
+      { id: 'ring-pairing', seg: Profiles.Pairing() },
+      { id: 'ring-config',  seg: Profiles.Config() },
+      { id: 'ring-ota',     seg: Profiles.OtaUpdate() },
+
+      // Battery Management dots (pairs)
+      // No USB: green off, red off
+      { id: 'bm-none-g', seg: steadyOff() },
+      { id: 'bm-none-r', seg: steadyOff() },
+
+      // Full: green on, red off
+      { id: 'bm-full-g', seg: steadyOn() },
+      { id: 'bm-full-r', seg: steadyOff() },
+
+      // Charging: green on, red on
+      { id: 'bm-chg-g',  seg: steadyOn() },
+      { id: 'bm-chg-r',  seg: steadyOn() },
+
+      // No battery: green on, red fast blink (~4 Hz)
+      { id: 'bm-nobatt-g', seg: steadyOn() },
+      { id: 'bm-nobatt-r', seg: blink(100, 125) },
+
+      // Error: green on, red 1 Hz blink
+      { id: 'bm-err-g', seg: steadyOn() },
+      { id: 'bm-err-r', seg: blink(500, 500) },
+    ].map(x => ({ ...x, el: document.getElementById(x.id), t0: performance.now() }));
+
+    function loop() {
+      const now = performance.now();
+      for (const it of items) {
+        if (!it.el) continue;
+        const b = brightnessAt(it.seg, now - it.t0);
+        it.el.style.setProperty('--b', b.toFixed(3));
+        it.el.setAttribute('aria-valuenow', Math.round(b * 100));
+      }
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
